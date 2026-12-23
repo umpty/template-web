@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repo:
+    uses: umpty/.github/.github/workflows/repo.yml@main
+  check:
+    if: ${{ !cancelled() }}
+    needs: repo
+    uses: umpty/.github/.github/workflows/web.yml@main
+    with:
+      os: ${{ needs.repo.outputs.os }}
+      packages: ${{ needs.repo.outputs.packages }}
+  gate:
+    if: ${{ always() }}
+    needs: [repo, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$REPO" = success && test "$CHECK" = success
+        env:
+          REPO: ${{ needs.repo.result }}
+          CHECK: ${{ needs.check.result }}
+  deploy:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private }}
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

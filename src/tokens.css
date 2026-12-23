@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light dark;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --size-1: 1rem;
+  --size-2: 1.25rem;
+  --size-3: 1.5rem;
+  --size-4: 2rem;
+  --size-5: 2.5rem;
+  --size-6: 3rem;
+
+  --font-text: system-ui, sans-serif;
+  --font-code: ui-monospace, monospace;
+  --text-small: 0.875rem;
+  --text-body: 1.125rem;
+  --text-large: 1.5rem;
+  --text-title: 2.25rem;
+  --text-heading: clamp(2.25rem, 0.75rem + 6vw, 6.5rem);
+  --text-display: clamp(3rem, 0.5rem + min(14vw, 24vh), 14rem);
+  --line-body: 1.5;
+  --line-heading: 1.1;
+  --weight-body: 400;
+  --weight-strong: 800;
+
+  --background: light-dark(#f5f5f0, #131311);
+  --surface: light-dark(#ffffff, #1f1f1c);
+  --text: light-dark(#151513, #f2f1ea);
+  --text-muted: light-dark(#5c5b54, #a9a79d);
+  --border: light-dark(#7f7d74, #7d7b72);
+  --accent: light-dark(#ffd60a, #ffd60a);
+  --accent-hover: light-dark(#ffe24d, #ffe24d);
+  --text-on-accent: light-dark(#151513, #151513);
+  --text-on-accent-muted: light-dark(#565000, #565000);
+  --focus: light-dark(#151513, #f2f1ea);
+  --danger: light-dark(#ab1f16, #ff9489);
+  --warning: light-dark(#7d4b00, #ffbd59);
+  --success: light-dark(#1b6335, #82dd9f);
+  --info: light-dark(#1a5599, #92c5ff);
+  --selected: light-dark(#fff1a8, #453c0b);
+  --disabled: light-dark(#b9b7ad, #55534c);
+  --overlay: light-dark(rgb(21 21 19 / 40%), rgb(0 0 0 / 60%));
+
+  --border-thin: 1px;
+  --border-thick: 2px;
+
+  --radius-small: 0.5rem;
+  --radius-large: 1.5rem;
+
+  --shadow-raised: 0 1px 2px light-dark(rgb(21 21 19 / 16%), rgb(0 0 0 / 40%));
+  --shadow-floating: 0 8px 24px light-dark(rgb(21 21 19 / 16%), rgb(0 0 0 / 40%));
+
+  --focus-width: 2px;
+  --focus-offset: 3px;
+
+  --layer-raised: 1;
+  --layer-sticky: 2;
+  --layer-menu: 3;
+  --layer-dialog: 4;
+  --layer-notification: 5;
+  --layer-tooltip: 6;
+
+  --duration-enter: 200ms;
+  --duration-leave: 120ms;
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-enter: 0ms;
+    --duration-leave: 0ms;
+  }
+}

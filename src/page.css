@@ -1,0 +1,50 @@
+@import "./breakpoints.css";
+
+body {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  gap: var(--space-7);
+  min-block-size: 100svb;
+  padding: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.home {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.home > span {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.home > img {
+  flex: none;
+}
+
+.stage {
+  display: grid;
+  align-content: end;
+  gap: var(--space-5);
+}
+
+@media (--wide) {
+  body {
+    padding: var(--space-6);
+  }
+
+  .stage {
+    gap: var(--space-6);
+  }
+}

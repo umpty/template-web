@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+    >
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>template-web</title>
+    <meta name="description" content="Starting point for umpty web projects">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="template-web">
+    <meta property="og:description" content="Starting point for umpty web projects">
+    <meta property="og:url" content="https://umpty.github.io/template-web/">
+    <link rel="canonical" href="https://umpty.github.io/template-web/">
+    <link rel="icon" type="image/svg+xml" href="./.github/logo.svg">
+    <link rel="stylesheet" href="./src/tokens.css">
+    <link rel="stylesheet" href="./src/base.css">
+    <link rel="stylesheet" href="./src/page.css">
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="home" href="./">
+        <img src="./.github/logo.svg" width="40" height="40" alt="">
+        <span>template-web</span>
+      </a>
+      <a href="https://github.com/umpty/template-web">Source</a>
+    </header>
+    <main class="stage">
+      <h1 class="display" id="title"><output id="greeting" for="name">hello, world</output></h1>
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" maxlength="40" placeholder="world" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" spellcheck="false">
+        <p id="notice" role="status"></p>
+      </div>
+    </main>
+  </body>
+</html>

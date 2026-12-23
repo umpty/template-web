@@ -1,0 +1,5 @@
+{
+  "entry": ["html-validate.config.ts"],
+  "project": ["src/**/*.ts", "test/**/*.ts", "*.config.ts"],
+  "ignoreDependencies": ["@biomejs/biome"]
+}
