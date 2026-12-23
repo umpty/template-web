@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1"
 
@@ -35,7 +36,7 @@ jobs:
           REPO: ${{ needs.repo.result }}
           CHECK: ${{ needs.check.result }}
   deploy:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private }}
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && !github.event.repository.private }}
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
