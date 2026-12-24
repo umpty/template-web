@@ -2,7 +2,7 @@ COVERAGE ?= 90
 BUDGET ?= 100
 BROWSERS ?= chromium firefox webkit
 SHELL := bash
-shipped = directory=$$(mktemp -d) && trap 'rm -rf "$$directory"' EXIT && cp package.json package-lock.json .npmrc "$$directory" && (cd "$$directory" && npm pkg delete devDependencies && npm install --package-lock-only --ignore-scripts --no-audit --no-fund > /dev/null && npm sbom --package-lock-only --sbom-format cyclonedx)
+shipped = directory=$$(mktemp -d) && trap 'rm -rf "$$directory"' EXIT && mkdir "$$directory/template-web" && cp package.json package-lock.json .npmrc "$$directory/template-web" && (cd "$$directory/template-web" && npm pkg delete devDependencies && npm install --package-lock-only --ignore-scripts --no-audit --no-fund > /dev/null && npm sbom --package-lock-only --sbom-format cyclonedx)
 
 .PHONY: check setup dev fmt lint test audit lock build sbom
 
