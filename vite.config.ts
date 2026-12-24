@@ -26,6 +26,17 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
+function isLock(value: unknown): value is { readonly packages: Packages } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'packages' in value &&
+    typeof value.packages === 'object' &&
+    value.packages !== null &&
+    Object.values(value.packages).every((entry) => typeof entry === 'object' && entry !== null)
+  );
+}
+
 function locate(packages: Packages, from: string, name: string): string | undefined {
   const path = `${from && `${from}/`}node_modules/${name}`;
   if (path in packages) {
@@ -78,9 +89,8 @@ function licenses(): Plugin {
     name: 'licenses',
     apply: 'build',
     generateBundle() {
-      const { packages }: { packages: Packages } = JSON.parse(
-        readFileSync('package-lock.json', 'utf8'),
-      );
+      const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+      const packages = isLock(lock) ? lock.packages : fail('package-lock.json lists no packages');
       const shipped = [...collect(packages)].sort().map(([path, name]) => {
         const { version = '-', license = 'see below' } = packages[path] ?? {};
         return `${[name, version, license, path, ''].join('\t')}\n`;
@@ -91,12 +101,31 @@ function licenses(): Plugin {
   };
 }
 
+/** zod probes for `new Function`. The policy of the page refuses that and reports it, in every test. */
+function jitless(): Plugin {
+  let found = false;
+  let off = false;
+  return {
+    name: 'jitless',
+    apply: 'build',
+    transform(code, id) {
+      found ||= id.includes('/node_modules/zod/');
+      off ||= !id.includes('/node_modules/') && /jitless:\s*true/.test(code);
+    },
+    buildEnd(error) {
+      if (!error && found && !off) {
+        this.error('zod needs z.config({ jitless: true }) before the first schema is made');
+      }
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/template-web/',
   ...(command === 'build' && {
     customLogger: { ...createLogger('warn'), warn: fail, warnOnce: fail },
   }),
-  plugins: [licenses()],
+  plugins: [licenses(), jitless()],
   css: {
     transformer: 'lightningcss',
     lightningcss: { drafts: { customMedia: true } },

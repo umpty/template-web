@@ -1,5 +1,7 @@
 .editorconfig
 .gitattributes
+.github/browser.grit
+.github/browser.ts
 .github/dependabot.yml
 .github/licenses.jq
 .github/managed
@@ -15,7 +17,8 @@ LICENSE
 Makefile
 biome.json
 html-validate.config.ts
-knip.json
+knip.config.ts
+outside.d.ts
 playwright.config.ts
 test/e2e/server.ts
 test/e2e/site.spec.ts

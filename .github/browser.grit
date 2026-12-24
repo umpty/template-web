@@ -1,0 +1,58 @@
+language js
+
+or {
+  or {
+    `$element.$html = $value`,
+    `$element.$html += $value`
+  } where {
+    $html <: or {
+      `innerHTML`,
+      `outerHTML`
+    },
+    $message = "The policy of the page refuses HTML from a string. Build it from elements and text."
+  },
+  or {
+    `$element.insertAdjacentHTML($arguments)`,
+    `document.write($arguments)`,
+    `document.writeln($arguments)`
+  } where {
+    $message = "The policy of the page refuses HTML from a string. Build it from elements and text."
+  },
+  `$element.setAttribute($name, $value)` where {
+    $name <: r"['\"`][oO][nN].*",
+    $message = "The policy of the page refuses an inline event handler. Use addEventListener."
+  },
+  `$storage.clear()` where {
+    $storage <: or {
+      `localStorage`,
+      `sessionStorage`,
+      `$window.localStorage`,
+      `$window.sessionStorage`
+    },
+    $message = "This empties the storage of every project on the origin. Remove the keys of this project."
+  },
+  or {
+    `$storage.getItem($name)`,
+    `$storage.setItem($name, $value)`,
+    `$storage.removeItem($name)`
+  } where {
+    $storage <: or {
+      `localStorage`,
+      `sessionStorage`,
+      `$window.localStorage`,
+      `$window.sessionStorage`
+    },
+    $name <: r"['\"`].*",
+    $name <: not r"['\"`]template-web:.*",
+    $message = "Every project on the origin shares this storage. Start the name with template-web:"
+  },
+  or {
+    `indexedDB.open($name)`,
+    `indexedDB.open($name, $value)`,
+    `caches.open($name)`
+  } where {
+    $name <: r"['\"`].*",
+    $name <: not r"['\"`]template-web:.*",
+    $message = "Every project on the origin shares this storage. Start the name with template-web:"
+  }
+} as $found where { register_diagnostic(span=$found, message=$message, severity="error") }
