@@ -22,6 +22,16 @@ or {
     $name <: r"['\"`][oO][nN].*",
     $message = "The policy of the page refuses an inline event handler. Use addEventListener."
   },
+  `$timer($code, $...)` where {
+    $timer <: or {
+      `setTimeout`,
+      `setInterval`,
+      `$window.setTimeout`,
+      `$window.setInterval`
+    },
+    $code <: r"`(?:.|\n)*",
+    $message = "The policy of the page refuses code from a string. Pass a function."
+  },
   `$storage.clear()` where {
     $storage <: or {
       `localStorage`,
@@ -42,7 +52,7 @@ or {
       `$window.localStorage`,
       `$window.sessionStorage`
     },
-    $name <: r"['\"`].*",
+    $name <: r"(?:['\"]|`(?:[^$]|[$][^{])).*",
     $name <: not r"['\"`]template-web:.*",
     $message = "Every project on the origin shares this storage. Start the name with template-web:"
   },
@@ -51,7 +61,7 @@ or {
     `indexedDB.open($name, $value)`,
     `caches.open($name)`
   } where {
-    $name <: r"['\"`].*",
+    $name <: r"(?:['\"]|`(?:[^$]|[$][^{])).*",
     $name <: not r"['\"`]template-web:.*",
     $message = "Every project on the origin shares this storage. Start the name with template-web:"
   }
