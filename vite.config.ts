@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import {
@@ -116,7 +125,18 @@ function licenses(): Plugin {
 /** The package that a file of the site comes from, as the lockfile names it. */
 function origin(file: string): string | undefined {
   const path = normalizePath(relative('', file.replace(/^\0/, '').replace(/[?#].*$/, '')));
-  return /^(.*\/)?node_modules\/(@[^/]+\/)?[^/]+(?=\/)/.exec(path)?.[0];
+  return /^(.*\/)?node_modules\/(@[^/]+\/)?[^/@][^/]*(?=\/)/.exec(path)?.[0];
+}
+
+/** Where the files under a path really are, so that a link into a package shows. */
+function real(path: string, seen = new Set<string>()): string[] {
+  const target = realpathSync(path);
+  if (seen.has(target)) {
+    return [];
+  }
+  seen.add(target);
+  const open = origin(target) === undefined && statSync(target).isDirectory();
+  return open ? readdirSync(target).flatMap((name) => real(join(target, name), seen)) : [target];
 }
 
 /** The lists hold what is in `dependencies`. Anything else in the site would ship without its license. */
@@ -146,7 +166,8 @@ function complete(): Plugin {
       const assets = Object.values(bundle).flatMap((file) =>
         file.type === 'asset' ? file.originalFileNames : [],
       );
-      const missing = [...this.getModuleIds(), ...imported, ...assets]
+      const copied = site?.publicDir && existsSync(site.publicDir) ? real(site.publicDir) : [];
+      const missing = [...this.getModuleIds(), ...imported, ...assets, ...copied]
         .flatMap((file) => origin(file) ?? [])
         .filter((path) => !listed.has(path))
         .map((path) => path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length));
@@ -193,6 +214,7 @@ export default defineConfig(({ command }) => ({
   build: {
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
+    chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
     reportCompressedSize: false,
     rolldownOptions: {
       checks: { pluginTimings: false },
