@@ -67,6 +67,28 @@ class Links extends Rule {
   }
 }
 
+const scripts = /^'(self|none|strict-dynamic|wasm-unsafe-eval|sha(256|384|512)-[A-Za-z0-9+/=]+)'$/;
+
+function isStrict(content: string): boolean {
+  const directives = new Map(
+    content.split(';').map((directive): [string, string[]] => {
+      const [name = '', ...sources] = directive.trim().split(/\s+/);
+      return [name.toLowerCase(), sources];
+    }),
+  );
+  return (
+    directives.get('default-src')?.join() === "'none'" &&
+    /^'(none|self)'$/.test(directives.get('base-uri')?.join() ?? '') &&
+    directives.get('require-trusted-types-for')?.join() === "'script'" &&
+    ['script-src', 'script-src-elem', 'script-src-attr', 'worker-src'].every((name) =>
+      (directives.get(name) ?? []).every((source) => scripts.test(source)),
+    ) &&
+    [...directives.values()].every((sources) =>
+      sources.every((source) => source !== '*' && !/^'unsafe-(inline|eval|hashes)'$/.test(source)),
+    )
+  );
+}
+
 class Policy extends Rule {
   override setup(): void {
     this.on('dom:ready', ({ document }) => {
@@ -75,10 +97,7 @@ class Policy extends Rule {
       const content = first?.matches(policy) ? value(first, 'content') : undefined;
       if (content === undefined) {
         this.report({ node: head, message: 'the Content Security Policy does not come first' });
-      } else if (
-        !content.startsWith("default-src 'none';") ||
-        /'unsafe-(inline|eval)'/.test(content)
-      ) {
+      } else if (!isStrict(content)) {
         this.report({ node: head, message: 'the Content Security Policy is too loose' });
       }
       for (const node of document.querySelectorAll('script')) {
