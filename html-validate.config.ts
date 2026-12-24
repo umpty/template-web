@@ -71,10 +71,13 @@ const scripts = /^'(self|none|strict-dynamic|wasm-unsafe-eval|sha(256|384|512)-[
 
 function isStrict(content: string): boolean {
   const directives = new Map(
-    content.split(';').map((directive): [string, string[]] => {
-      const [name = '', ...sources] = directive.trim().split(/\s+/);
-      return [name.toLowerCase(), sources];
-    }),
+    content
+      .split(';')
+      .map((directive): [string, string[]] => {
+        const [name = '', ...sources] = directive.trim().split(/\s+/);
+        return [name.toLowerCase(), sources.map((source) => source.toLowerCase())];
+      })
+      .reverse(),
   );
   return (
     directives.get('default-src')?.join() === "'none'" &&
