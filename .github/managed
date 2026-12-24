@@ -3,6 +3,8 @@
 .github/dependabot.yml
 .github/licenses.jq
 .github/managed
+.github/notices.sh
+.github/notices/Apache-2.0.txt
 .github/recorded.jq
 .github/workflows/ci.yml
 .github/workflows/release.yml
