@@ -1,4 +1,7 @@
-def missing: (.licenses // []) | . == [] or . == [{expression: "UNKNOWN"}];
+def expression: test("^[(]*[A-Za-z0-9.+-]+[)]*( (AND|OR|WITH) [(]*[A-Za-z0-9.+-]+[)]*)*$");
+def missing:
+  (.licenses // [])
+  | . == [] or any(.[]; (.expression // .license.id // "UNKNOWN") | . == "UNKNOWN" or (expression | not));
 def id: "\(.name)@\(.version)";
 (($recorded | keys) - [.components[]? | select(missing) | id]) as $stale
 | if $stale != [] then
