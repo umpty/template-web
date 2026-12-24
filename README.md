@@ -8,7 +8,7 @@ Starting point for umpty web projects.
 
 Open <https://umpty.github.io/template-web/>. A reload is the update.
 
-To host it yourself, unpack `template-web-<version>.tar.gz` from the [latest release](https://github.com/umpty/template-web/releases/latest) and serve the directory in it with any web server. Replace the directory to update.
+To host it yourself, unpack `template-web-v<version>.tar.gz` from the [latest release](https://github.com/umpty/template-web/releases/latest) and serve the directory in it with any web server. Replace the directory to update.
 
 ## Usage
 
