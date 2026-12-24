@@ -106,6 +106,7 @@ export default defineConfig(({ command }) => ({
     modulePreload: { polyfill: false },
     reportCompressedSize: false,
     rolldownOptions: {
+      checks: { pluginTimings: false },
       input: globSync('**/*.html', { exclude: ['node_modules', 'dist', 'coverage'] }),
     },
     sourcemap: true,
