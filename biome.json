@@ -25,6 +25,7 @@
       "lineWidth": 160
     }
   },
+  "plugins": [{ "path": "./.github/browser.grit", "includes": ["src/**", ".github/browser.ts"] }],
   "linter": {
     "rules": {
       "preset": "recommended",
@@ -61,6 +62,7 @@
       },
       "nursery": {
         "noFloatingPromises": "error",
+        "noImpliedEval": "error",
         "noMisusedPromises": "error",
         "noUndeclaredClasses": "error",
         "noUndeclaredCustomProperties": "error",

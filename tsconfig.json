@@ -24,5 +24,6 @@
     "skipLibCheck": true,
     "types": ["vite/client", "@vitest/browser-playwright"]
   },
+  "files": ["outside.d.ts"],
   "include": ["src", "test/unit"]
 }
