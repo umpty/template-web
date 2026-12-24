@@ -1,6 +1,8 @@
 // Every suppressed line is a mistake that the lint has to catch. When a rule stops working, its
 // suppression has no effect, and that fails the lint. The lines without one must stay clean.
 
+const prefix = 'template-web:';
+
 export function mistakes(element: HTMLElement, text: string): void {
   // biome-ignore lint/plugin/browser: HTML from a string
   element.innerHTML = text;
@@ -20,6 +22,8 @@ export function mistakes(element: HTMLElement, text: string): void {
   setTimeout('mistakes()', 0);
   // biome-ignore lint/nursery/noImpliedEval: code from a string
   setInterval('mistakes()', 0);
+  // biome-ignore lint/plugin/browser: code from a string
+  setTimeout(`mistakes(${text})`, 0);
   // biome-ignore lint/plugin/browser: the storage of every project
   localStorage.clear();
   // biome-ignore lint/plugin/browser: the storage of every project
@@ -46,6 +50,8 @@ export function allowed(element: HTMLElement, text: string, settings: Map<string
   localStorage.setItem('template-web:settings', text);
   sessionStorage.getItem(`template-web:${text}`);
   localStorage.removeItem(text);
+  localStorage.getItem(`${prefix}${text}`);
+  localStorage.getItem(prefix + text);
   indexedDB.open('template-web:settings', 1);
   void caches.open('template-web:settings');
 }

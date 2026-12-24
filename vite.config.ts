@@ -1,8 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createLogger, defineConfig, type Plugin } from 'vite';
+import { join, relative } from 'node:path';
+import {
+  createLogger,
+  defineConfig,
+  normalizePath,
+  type Plugin,
+  preprocessCSS,
+  type ResolvedConfig,
+} from 'vite';
 
 type Names = Readonly<Record<string, string>>;
 
@@ -15,6 +22,7 @@ type Package = {
   readonly os?: readonly string[];
   readonly cpu?: readonly string[];
   readonly dependencies?: Names;
+  readonly devDependencies?: Names;
   readonly optionalDependencies?: Names;
   readonly peerDependencies?: Names;
   readonly peerDependenciesMeta?: Readonly<Record<string, { readonly optional?: boolean }>>;
@@ -83,20 +91,71 @@ function notices(shipped: string): string {
   }
 }
 
+function locked(): Packages {
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  return isLock(lock) ? lock.packages : fail('package-lock.json lists no packages');
+}
+
 /** Vite's own list leaves out what only a worker or a stylesheet uses, so this one follows the lockfile. */
 function licenses(): Plugin {
   return {
     name: 'licenses',
     apply: 'build',
     generateBundle() {
-      const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-      const packages = isLock(lock) ? lock.packages : fail('package-lock.json lists no packages');
+      const packages = locked();
       const shipped = [...collect(packages)].sort().map(([path, name]) => {
         const { version = '-', license = 'see below' } = packages[path] ?? {};
         return `${[name, version, license, path, ''].join('\t')}\n`;
       });
       const source = notices(shipped.join(''));
       this.emitFile({ type: 'asset', fileName: 'licenses.md', source });
+    },
+  };
+}
+
+/** The package that a file of the site comes from, as the lockfile names it. */
+function origin(file: string): string | undefined {
+  const path = normalizePath(relative('', file.replace(/^\0/, '').replace(/[?#].*$/, '')));
+  return /^(.*\/)?node_modules\/(@[^/]+\/)?[^/]+(?=\/)/.exec(path)?.[0];
+}
+
+/** The lists hold what is in `dependencies`. Anything else in the site would ship without its license. */
+function complete(): Plugin {
+  const imported = new Set<string>();
+  let site: ResolvedConfig | undefined;
+  return {
+    name: 'complete',
+    apply: 'build',
+    configResolved(config) {
+      site = config;
+    },
+    transform: {
+      order: 'pre',
+      async handler(code, id) {
+        if (site !== undefined && /\.css($|\?)/.test(id)) {
+          const { deps = [] } = await preprocessCSS(code, id.replace(/\?.*$/, ''), site);
+          for (const file of deps) {
+            imported.add(file);
+          }
+        }
+      },
+    },
+    generateBundle(_, bundle) {
+      const packages = locked();
+      const listed = collect(packages);
+      const assets = Object.values(bundle).flatMap((file) =>
+        file.type === 'asset' ? file.originalFileNames : [],
+      );
+      const missing = [...this.getModuleIds(), ...imported, ...assets]
+        .flatMap((file) => origin(file) ?? [])
+        .filter((path) => !listed.has(path))
+        .map((path) => path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length));
+      const direct = Object.keys(packages['']?.devDependencies ?? {});
+      const own = missing.filter((name) => direct.includes(name));
+      const names = [...new Set(own.length > 0 ? own : missing)].sort();
+      if (names.length > 0) {
+        fail(`the site contains ${names.join(', ')}: move to dependencies in package.json`);
+      }
     },
   };
 }
@@ -125,7 +184,8 @@ export default defineConfig(({ command }) => ({
   ...(command === 'build' && {
     customLogger: { ...createLogger('warn'), warn: fail, warnOnce: fail },
   }),
-  plugins: [licenses(), jitless()],
+  plugins: [licenses(), complete(), jitless()],
+  worker: { plugins: () => [complete()] },
   css: {
     transformer: 'lightningcss',
     lightningcss: { drafts: { customMedia: true } },
