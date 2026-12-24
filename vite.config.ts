@@ -1,4 +1,6 @@
-import { globSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLogger, defineConfig, type Plugin } from 'vite';
 
@@ -6,7 +8,9 @@ type Names = Readonly<Record<string, string>>;
 
 type Package = {
   readonly name?: string;
-  readonly version: string;
+  readonly version?: string;
+  readonly link?: boolean;
+  readonly resolved?: string;
   readonly license?: string;
   readonly os?: readonly string[];
   readonly cpu?: readonly string[];
@@ -31,30 +35,41 @@ function locate(packages: Packages, from: string, name: string): string | undefi
   return from === '' ? undefined : locate(packages, parent, name);
 }
 
-function collect(packages: Packages, from = '', found = new Set<string>()): Set<string> {
+function collect(packages: Packages, from = '', found = new Map<string, string>()) {
   const { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta } =
     packages[from] ?? {};
+  const optional = Object.keys(optionalDependencies ?? {});
   const peers = Object.keys(peerDependencies ?? {}).filter(
     (name) => !peerDependenciesMeta?.[name]?.optional,
   );
-  for (const name of [...Object.keys({ ...dependencies, ...optionalDependencies }), ...peers]) {
-    const path = locate(packages, from, name);
+  for (const name of new Set([...Object.keys(dependencies ?? {}), ...optional, ...peers])) {
+    const place = locate(packages, from, name);
+    const path = packages[place ?? '']?.link ? packages[place ?? '']?.resolved : place;
     const entry = path === undefined ? undefined : packages[path];
-    // A package for one system is a native program. No site contains it, and only that system has it.
-    if (path !== undefined && !found.has(path) && !entry?.os && !entry?.cpu) {
-      collect(packages, path, found.add(path));
+    if (path === undefined || entry === undefined) {
+      if (optional.includes(name)) {
+        continue;
+      }
+      fail(`package-lock.json has no ${name}, which ${from || 'package.json'} needs`);
+    }
+    // An optional package for one system is a native program. No site contains it, and only that system has it.
+    if (!found.has(path) && !(optional.includes(name) && (entry.os || entry.cpu))) {
+      found.set(path, entry.name ?? name);
+      collect(packages, path, found);
     }
   }
   return found;
 }
 
-function describe([path, { name, version, license }]: [string, Package]): string {
-  const texts = readdirSync(path)
-    .filter((file) => /^(licen[cs]e|copying|notice)/i.test(file))
-    .sort()
-    .map((file) => readFileSync(join(path, file), 'utf8').trim());
-  const title = `${name ?? path.replace(/^.*node_modules\//, '')} ${version}`;
-  return [`## ${title}${license ? ` (${license})` : ''}`, ...texts].join('\n\n');
+function notices(shipped: string): string {
+  const directory = mkdtempSync(join(tmpdir(), 'licenses-'));
+  try {
+    const file = join(directory, 'licenses.md');
+    execFileSync('bash', ['.github/notices.sh', file], { input: shipped, stdio: 'pipe' });
+    return readFileSync(file, 'utf8');
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
 }
 
 /** Vite's own list leaves out what only a worker or a stylesheet uses, so this one follows the lockfile. */
@@ -66,13 +81,11 @@ function licenses(): Plugin {
       const { packages }: { packages: Packages } = JSON.parse(
         readFileSync('package-lock.json', 'utf8'),
       );
-      const paths = collect(packages);
-      const shipped = Object.entries(packages).filter(([path]) => paths.has(path));
-      const list = [...new Set(shipped.map(describe))];
-      if (list.length === 0) {
-        list.push('This site contains no packages of others.');
-      }
-      const source = `${['# Licenses', ...list].join('\n\n')}\n`;
+      const shipped = [...collect(packages)].sort().map(([path, name]) => {
+        const { version = '-', license = 'see below' } = packages[path] ?? {};
+        return `${[name, version, license, path, ''].join('\t')}\n`;
+      });
+      const source = notices(shipped.join(''));
       this.emitFile({ type: 'asset', fileName: 'licenses.md', source });
     },
   };
